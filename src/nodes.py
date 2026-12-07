@@ -128,11 +128,9 @@ def puntuar_con_llm(state: EstadoAgente) -> dict:
             ev = llm.invoke(prompt)
             ev.oferta_id = o.id  # por seguridad: no confiamos en que el LLM copie bien el id
 
-            # Límite: sin descripción no podemos confiar en una nota alta
-            if o.descripcion is None and ev.nota > 60:
-                ev.nota = 60
-                ev.encaje = "medio"
-                ev.motivos.append("Nota limitada: la oferta no tiene descripción")
+            # Sin descripción no tocamos la nota, pero avisamos de que es preliminar
+            if o.descripcion is None:
+                ev.motivos.append("Nota preliminar: la oferta no trae descripción, revísala en el enlace")
 
             evaluaciones.append(ev)
             print(f"[puntuar_con_llm] {o.id}: {ev.nota}/100 ({ev.encaje})")
