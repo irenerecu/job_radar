@@ -37,4 +37,5 @@ class EstadoAgente(TypedDict):
     descartadas: list[Descarte]
     errores: list[str]
     evaluaciones: list[Evaluacion]  # resultado del LLM, ordenado por nota
+    decisiones: dict[str, str]      # {oferta_id: "aplicar" / "guardar" / "descartar"}
     informe: str

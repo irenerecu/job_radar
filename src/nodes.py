@@ -6,6 +6,8 @@ from pydantic import ValidationError
 
 from src.state import EstadoAgente, Oferta, Descarte, Evaluacion
 from src.llm import obtener_llm
+from src.db import ofertas_ya_revisadas, guardar_decision
+from langgraph.types import interrupt
 
 RAIZ = Path(__file__).resolve().parent.parent  # carpeta job-agent/
 
@@ -54,11 +56,18 @@ def filtro_reglas(state: EstadoAgente) -> dict:
     zonas = [z.lower() for z in perfil["zonas_presencial_hibrido"]]
     acepta_remoto = perfil["acepta_remoto"]
 
+    ya_revisadas = ofertas_ya_revisadas()  # lo que ya decidiste en ejecuciones anteriores
+
     quedan = []
     descartadas = list(state["descartadas"])
 
     for o in state["ofertas"]:
         motivo = None
+
+        # Regla 0: no repetir ofertas que ya revisaste
+        if o.id in ya_revisadas:
+            decision, fecha = ya_revisadas[o.id]
+            motivo = f"Ya revisada el {fecha} (decidiste: {decision})"
 
         # Regla 1: experiencia
         if o.anios_experiencia is not None and o.anios_experiencia > max_anios:
@@ -127,7 +136,6 @@ def puntuar_con_llm(state: EstadoAgente) -> dict:
 
             evaluaciones.append(ev)
             print(f"[puntuar_con_llm] {o.id}: {ev.nota}/100 ({ev.encaje})")
-            
         except Exception as e:  # si falla una oferta, seguimos con las demás
             errores.append(f"{o.id}: no se pudo evaluar con el LLM ({type(e).__name__}: {e})")
             print(f"[puntuar_con_llm] {o.id}: ERROR -> {type(e).__name__}")
@@ -136,13 +144,51 @@ def puntuar_con_llm(state: EstadoAgente) -> dict:
     return {"evaluaciones": evaluaciones, "errores": errores}
 
 
+def revision_humana(state: EstadoAgente) -> dict:
+    """Pausa el agente y te pide una decisión para cada oferta evaluada (human-in-the-loop)."""
+    if not state["evaluaciones"]:
+        print("[revision_humana] No hay ofertas nuevas que revisar")
+        return {"decisiones": {}}
+
+    ofertas_por_id = {o.id: o for o in state["ofertas"]}
+    resumen = [
+        {
+            "oferta_id": ev.oferta_id,
+            "titulo": ofertas_por_id[ev.oferta_id].titulo,
+            "empresa": ofertas_por_id[ev.oferta_id].empresa,
+            "nota": ev.nota,
+            "encaje": ev.encaje,
+        }
+        for ev in state["evaluaciones"]
+    ]
+
+    # Aquí el grafo SE DETIENE. Lo que se pase al reanudar (Command(resume=...))
+    # es lo que devuelve interrupt(): un diccionario {oferta_id: decisión}.
+    decisiones = interrupt({"pregunta": "¿Qué hacemos con cada oferta?", "ofertas": resumen})
+
+    print(f"[revision_humana] Recibidas {len(decisiones)} decisiones")
+    return {"decisiones": decisiones}
+
+
+def guardar(state: EstadoAgente) -> dict:
+    """Guarda tus decisiones en SQLite para no volver a enseñarte las mismas ofertas."""
+    evaluaciones_por_id = {ev.oferta_id: ev for ev in state["evaluaciones"]}
+    ofertas_por_id = {o.id: o for o in state["ofertas"]}
+    for oferta_id, decision in state["decisiones"].items():
+        o = ofertas_por_id[oferta_id]
+        guardar_decision(oferta_id, o.titulo, o.empresa, evaluaciones_por_id[oferta_id].nota, decision)
+    print(f"[guardar] {len(state['decisiones'])} decisiones guardadas en data/ofertas.db")
+    return {}
+
+
 def generar_informe(state: EstadoAgente) -> dict:
     """Crea un resumen en Markdown de lo que ha pasado."""
     ofertas_por_id = {o.id: o for o in state["ofertas"]}
     lineas = ["# Informe de ofertas", "", "## ⭐ Ranking (evaluado por IA)"]
     for ev in state["evaluaciones"]:
         o = ofertas_por_id[ev.oferta_id]
-        lineas.append(f"### {ev.nota}/100 · {o.titulo} – {o.empresa}")
+        decision = state["decisiones"].get(ev.oferta_id, "sin decidir")
+        lineas.append(f"### {ev.nota}/100 · {o.titulo} – {o.empresa}  →  {decision.upper()}")
         lineas.append(f"- {o.ubicacion or '¿ubicación?'} · {o.modalidad or '¿modalidad?'} · Encaje: **{ev.encaje}** · CV: `{ev.cv_recomendado}`")
         lineas.append(f"- ✔ Motivos: {'; '.join(ev.motivos)}")
         if ev.lo_que_falta:
