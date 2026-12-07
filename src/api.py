@@ -39,7 +39,13 @@ def extraer(peticion: PeticionCorreo):
 @app.post("/procesar_correo")
 def procesar_correo(peticion: PeticionCorreo):
     """Extrae las ofertas del correo y las evalúa: todo en una sola llamada (la que usará n8n)."""
-    ofertas = extraer_ofertas(peticion.texto, peticion.fuente)
+    try:
+        ofertas = extraer_ofertas(peticion.texto, peticion.fuente)
+    except Exception as e:
+        # Si falla la extracción de ESTE correo, lo avisamos y n8n sigue con los demás
+        print(f"[api] No se pudo extraer el correo: {type(e).__name__}: {e}")
+        return {"ranking": [], "descartadas": [], "extraidas": 0, "informe": "",
+                "avisos": [f"No se pudo procesar el correo ({type(e).__name__}): {str(e)[:200]}"]}
     resultado = _evaluar_ofertas(ofertas)
     resultado["extraidas"] = len(ofertas)
     return resultado

@@ -5,7 +5,7 @@ import yaml
 from pydantic import ValidationError
 
 from src.state import EstadoAgente, Oferta, Descarte, Evaluacion
-from src.llm import obtener_llm
+from src.llm import llamar_llm
 from src.db import ofertas_ya_revisadas, guardar_decision
 from langgraph.types import interrupt
 
@@ -105,15 +105,17 @@ OFERTA:
 Instrucciones:
 - nota: 0-100. Más de 75 = muy buen encaje; 50-75 = encaje parcial; menos de 50 = poco encaje.
 - Da más peso a lo que le apasiona (sus palabras clave prioritarias).
-- Si a la oferta le faltan datos, evalúa con lo que haya y no inventes requisitos.
-- lo_que_falta: solo requisitos que aparecen en la oferta y no cubre el perfil.
+- Si a la oferta le faltan datos, evalúa con lo que haya. NUNCA supongas requisitos
+  que la oferta no menciona (nada de "estos puestos suelen pedir...").
+- Si la oferta no tiene descripción, básate solo en el título, la empresa y la ubicación,
+  y deja lo_que_falta vacío.
+- lo_que_falta: solo requisitos que aparecen escritos en la oferta y no cubre el perfil.
 - Usa como oferta_id exactamente: {oferta_id}
 """
 
 
 def puntuar_con_llm(state: EstadoAgente) -> dict:
     """Pide al LLM una evaluación estructurada de cada oferta que ha pasado el filtro."""
-    llm = obtener_llm().with_structured_output(Evaluacion)
     perfil_texto = yaml.dump(state["perfil"], allow_unicode=True)
 
     evaluaciones = []
@@ -125,7 +127,7 @@ def puntuar_con_llm(state: EstadoAgente) -> dict:
             oferta_id=o.id,
         )
         try:
-            ev = llm.invoke(prompt)
+            ev = llamar_llm(Evaluacion, prompt)
             ev.oferta_id = o.id  # por seguridad: no confiamos en que el LLM copie bien el id
 
             # Sin descripción no tocamos la nota, pero avisamos de que es preliminar
