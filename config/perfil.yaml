@@ -1,0 +1,30 @@
+nombre: Irene Recuenco
+ubicacion_base: Gandia
+
+puestos_objetivo:
+  - AI Engineer
+  - Data Scientist
+  # TODO: añade más (consultora IA, automatización...)
+
+palabras_clave_prioritarias:
+  - agentes
+  - IA generativa
+  - Copilot Studio
+  # TODO: añade más
+
+zonas_presencial_hibrido:
+  - Valencia
+  - Alicante
+  # TODO: ¿Castellón? ¿pueblos concretos?
+
+acepta_remoto: true
+max_anios_experiencia: 3
+
+tecnologias:
+  - Python
+  - SQL
+  # TODO: completa con tu stack
+
+cv:
+  ia: IreneRecuenco_CV_IA_Automatizacion.pdf
+  # TODO: añade las otras dos versiones

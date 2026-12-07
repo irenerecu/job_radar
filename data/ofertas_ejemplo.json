@@ -1,0 +1,57 @@
+[
+  {
+    "id": "of-001",
+    "titulo": "AI Engineer Junior - Agentes conversacionales",
+    "empresa": "Empresa Ficticia SL",
+    "ubicacion": "Valencia",
+    "modalidad": "hibrido",
+    "descripcion": "Desarrollo de agentes con Copilot Studio y LLMs, automatización con Power Automate.",
+    "anios_experiencia": 1,
+    "url": "https://ejemplo.com/oferta1"
+  },
+  {
+    "id": "of-002",
+    "titulo": "GenAI Developer",
+    "empresa": "Remote AI Labs",
+    "ubicacion": "Madrid",
+    "modalidad": "remoto",
+    "descripcion": "Construcción de agentes con LangGraph, RAG y APIs de LLM en Python.",
+    "anios_experiencia": 2,
+    "url": "https://ejemplo.com/oferta2"
+  },
+  {
+    "id": "of-003",
+    "titulo": "Senior Machine Learning Engineer",
+    "empresa": "BigData Corp",
+    "ubicacion": "Valencia",
+    "modalidad": "hibrido",
+    "descripcion": "Liderar el equipo de ML, MLOps en AWS, modelos en producción.",
+    "anios_experiencia": 5,
+    "url": "https://ejemplo.com/oferta3"
+  },
+  {
+    "id": "of-004",
+    "titulo": "Data Scientist Junior",
+    "empresa": "Norte Analytics",
+    "ubicacion": "Bilbao",
+    "modalidad": "presencial",
+    "descripcion": "Modelos predictivos con Python y Scikit-learn.",
+    "anios_experiencia": 1,
+    "url": "https://ejemplo.com/oferta4"
+  },
+  {
+    "id": "of-005",
+    "titulo": "Consultor/a IA y Automatización",
+    "empresa": "Consultora Misteriosa"
+  },
+  {
+    "id": "of-006",
+    "titulo": "Data Analyst Junior",
+    "empresa": "Retail Levante SA",
+    "ubicacion": "Alicante",
+    "modalidad": "presencial",
+    "descripcion": "Informes en Power BI y consultas SQL para el área comercial.",
+    "anios_experiencia": 0,
+    "url": "https://ejemplo.com/oferta6"
+  }
+]
