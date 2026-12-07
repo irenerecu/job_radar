@@ -3,19 +3,31 @@ ubicacion_base: Gandia
 
 puestos_objetivo:
   - AI Engineer
+  - Ingeniera de IA Generativa
+  - Consultora de IA y Automatización
   - Data Scientist
-  # TODO: añade más (consultora IA, automatización...)
+  - Machine Learning Engineer junior
 
 palabras_clave_prioritarias:
   - agentes
+  - agentes conversacionales
   - IA generativa
+  - LLM
   - Copilot Studio
-  # TODO: añade más
+  - Power Automate
+  - automatización
+  - prompt engineering
+  - NLP
+  - LangGraph
 
 zonas_presencial_hibrido:
   - Valencia
+  - Paterna
+  - Almussafes
+  - Gandia
+  - Alzira
   - Alicante
-  # TODO: ¿Castellón? ¿pueblos concretos?
+  - Elche
 
 acepta_remoto: true
 max_anios_experiencia: 3
@@ -23,8 +35,44 @@ max_anios_experiencia: 3
 tecnologias:
   - Python
   - SQL
-  # TODO: completa con tu stack
+  - Java
+  - Pandas
+  - NumPy
+  - Scikit-learn
+  - XGBoost
+  - LightGBM
+  - Kafka
+  - Docker
+  - ETL
+  - APIs
+  - Power BI
+  - Microsoft Copilot Studio
+  - Power Automate
+  - Prompt Engineering
+  - Git
+
+idiomas:
+  espanol: Nativo
+  ingles: Avanzado (C1-C2), 8 años de estudios universitarios en EE. UU.
 
 cv:
   ia: IreneRecuenco_CV_IA_Automatizacion.pdf
-  # TODO: añade las otras dos versiones
+  ds: IreneRecuenco_CV_Data_Science.pdf
+  de: IreneRecuenco_CV_Data_Engineering.pdf
+
+resumen_cv: |
+  Data & IA en Vicky Foods desde agosto de 2026 (antes, prácticas allí en junio y julio de 2026):
+  diseño y desarrollo de agentes conversacionales con Microsoft Copilot Studio, automatizaciones
+  con Power Automate y prompt engineering, y modelos predictivos de Machine Learning para negocio.
+  Prácticas de Data Science en ODEC (abril-junio 2026): automatización con Python de extracción,
+  limpieza y transformación de datos, pipelines desde documentos OCR y PDF, y agentes de NLP e IA
+  generativa.
+  Máster en Data Science e IA (EBIS, 2025-2026). TFM: pipeline de datos en tiempo real con Kafka,
+  Docker y Faker API, EDA y Machine Learning (regresión, PCA).
+  Técnico Superior en DAW en curso (fin previsto mayo 2027): desarrollo Full-stack y bases de datos.
+  Grado y Máster en Exercise Science en University of West Florida (EE. UU., GPA 3.8), con
+  experiencia como Graduate Research Assistant analizando datos fisiológicos (ECG, CPET, VO2 max).
+  Experiencia total en datos e IA: unos 8 meses (perfil junior).
+  Lo que más le apasiona: crear agentes de IA y aplicar IA generativa a problemas reales de negocio.
+  Le falta experiencia en cloud (Azure, AWS) y en frameworks de agentes con código (LangChain,
+  LangGraph), que está aprendiendo.

@@ -4,7 +4,8 @@ from pathlib import Path
 import yaml
 from pydantic import ValidationError
 
-from src.state import EstadoAgente, Oferta, Descarte
+from src.state import EstadoAgente, Oferta, Descarte, Evaluacion
+from src.llm import obtener_llm
 
 RAIZ = Path(__file__).resolve().parent.parent  # carpeta job-agent/
 
@@ -73,6 +74,7 @@ def filtro_reglas(state: EstadoAgente) -> dict:
                 motivo = f"{o.modalidad} en {o.ubicacion}, fuera de tus zonas"
 
         # Decidir: ¿se descarta o sigue?
+
         if motivo:
             descartadas.append(Descarte(oferta_id=o.id, motivo=motivo))
         else:
@@ -81,11 +83,65 @@ def filtro_reglas(state: EstadoAgente) -> dict:
     print(f"[filtro_reglas] Quedan {len(quedan)}, descartadas {len(descartadas)}")
     return {"ofertas": quedan, "descartadas": descartadas}
 
+
+PROMPT_EVALUACION = """Eres un asesor de carrera experto en perfiles de datos e IA.
+Evalúa con honestidad cuánto encaja esta oferta con el perfil de la candidata.
+
+PERFIL DE LA CANDIDATA:
+{perfil}
+
+OFERTA:
+{oferta}
+
+Instrucciones:
+- nota: 0-100. Más de 75 = muy buen encaje; 50-75 = encaje parcial; menos de 50 = poco encaje.
+- Da más peso a lo que le apasiona (sus palabras clave prioritarias).
+- Si a la oferta le faltan datos, evalúa con lo que haya y no inventes requisitos.
+- lo_que_falta: solo requisitos que aparecen en la oferta y no cubre el perfil.
+- Usa como oferta_id exactamente: {oferta_id}
+"""
+
+
+def puntuar_con_llm(state: EstadoAgente) -> dict:
+    """Pide al LLM una evaluación estructurada de cada oferta que ha pasado el filtro."""
+    llm = obtener_llm().with_structured_output(Evaluacion)
+    perfil_texto = yaml.dump(state["perfil"], allow_unicode=True)
+
+    evaluaciones = []
+    errores = list(state["errores"])
+    for o in state["ofertas"]:
+        prompt = PROMPT_EVALUACION.format(
+            perfil=perfil_texto,
+            oferta=o.model_dump_json(indent=2, exclude_none=True),
+            oferta_id=o.id,
+        )
+        try:
+            ev = llm.invoke(prompt)
+            ev.oferta_id = o.id  # por seguridad: no confiamos en que el LLM copie bien el id
+            evaluaciones.append(ev)
+            print(f"[puntuar_con_llm] {o.id}: {ev.nota}/100 ({ev.encaje})")
+        except Exception as e:  # si falla una oferta, seguimos con las demás
+            errores.append(f"{o.id}: no se pudo evaluar con el LLM ({type(e).__name__}: {e})")
+            print(f"[puntuar_con_llm] {o.id}: ERROR -> {type(e).__name__}")
+
+    evaluaciones.sort(key=lambda ev: ev.nota, reverse=True)
+    return {"evaluaciones": evaluaciones, "errores": errores}
+
+
 def generar_informe(state: EstadoAgente) -> dict:
     """Crea un resumen en Markdown de lo que ha pasado."""
-    lineas = ["# Informe de ofertas", "", "## ✅ Ofertas que pasan el filtro"]
-    for o in state["ofertas"]:
-        lineas.append(f"- **{o.titulo}** – {o.empresa} ({o.ubicacion or '¿ubicación?'}, {o.modalidad or '¿modalidad?'})")
+    ofertas_por_id = {o.id: o for o in state["ofertas"]}
+    lineas = ["# Informe de ofertas", "", "## ⭐ Ranking (evaluado por IA)"]
+    for ev in state["evaluaciones"]:
+        o = ofertas_por_id[ev.oferta_id]
+        lineas.append(f"### {ev.nota}/100 · {o.titulo} – {o.empresa}")
+        lineas.append(f"- {o.ubicacion or '¿ubicación?'} · {o.modalidad or '¿modalidad?'} · Encaje: **{ev.encaje}** · CV: `{ev.cv_recomendado}`")
+        lineas.append(f"- ✔ Motivos: {'; '.join(ev.motivos)}")
+        if ev.lo_que_falta:
+            lineas.append(f"- ✘ Te falta: {'; '.join(ev.lo_que_falta)}")
+        if o.url:
+            lineas.append(f"- 🔗 {o.url}")
+        lineas.append("")
     lineas += ["", "## ❌ Descartadas"]
     for d in state["descartadas"]:
         lineas.append(f"- {d.oferta_id}: {d.motivo}")
