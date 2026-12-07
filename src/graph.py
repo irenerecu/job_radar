@@ -10,36 +10,48 @@ from src.nodes import (
 )
 
 
-def construir_grafo():
+def construir_grafo(modo: str = "cli"):
+    """modo="cli": lee el JSON de ejemplo y te pregunta en la terminal.
+    modo="api": recibe las ofertas desde fuera (n8n) y solo filtra, puntúa e informa."""
     builder = StateGraph(EstadoAgente)
 
-    # 1. Añadir los nodos (cada uno es una función)
+    # Nodos comunes a los dos modos
     builder.add_node("cargar_perfil", cargar_perfil)
-    builder.add_node("obtener_ofertas", obtener_ofertas)
     builder.add_node("validar", validar)
     builder.add_node("filtro_reglas", filtro_reglas)
     builder.add_node("puntuar_con_llm", puntuar_con_llm)
-    builder.add_node("revision_humana", revision_humana)
-    builder.add_node("guardar", guardar)
     builder.add_node("generar_informe", generar_informe)
 
-    # 2. Conectarlos en orden con aristas (edges)
     builder.add_edge(START, "cargar_perfil")
-    builder.add_edge("cargar_perfil", "obtener_ofertas")
-    builder.add_edge("obtener_ofertas", "validar")
+
+    if modo == "cli":
+        builder.add_node("obtener_ofertas", obtener_ofertas)
+        builder.add_node("revision_humana", revision_humana)
+        builder.add_node("guardar", guardar)
+
+        builder.add_edge("cargar_perfil", "obtener_ofertas")
+        builder.add_edge("obtener_ofertas", "validar")
+        builder.add_edge("validar", "filtro_reglas")
+        builder.add_edge("filtro_reglas", "puntuar_con_llm")
+        builder.add_edge("puntuar_con_llm", "revision_humana")
+        builder.add_edge("revision_humana", "guardar")
+        builder.add_edge("guardar", "generar_informe")
+        builder.add_edge("generar_informe", END)
+
+        # El checkpointer guarda el estado para poder PAUSAR y REANUDAR el grafo.
+        # Le indicamos qué clases nuestras puede guardar y recuperar (por seguridad).
+        serializador = JsonPlusSerializer(allowed_msgpack_modules=[
+            ("src.state", "Oferta"), ("src.state", "Descarte"), ("src.state", "Evaluacion"),
+        ])
+        return builder.compile(checkpointer=InMemorySaver(serde=serializador))
+
+    # modo == "api": las ofertas ya vienen en el estado inicial, sin pausa humana
+    builder.add_edge("cargar_perfil", "validar")
     builder.add_edge("validar", "filtro_reglas")
     builder.add_edge("filtro_reglas", "puntuar_con_llm")
-    builder.add_edge("puntuar_con_llm", "revision_humana")
-    builder.add_edge("revision_humana", "guardar")
-    builder.add_edge("guardar", "generar_informe")
+    builder.add_edge("puntuar_con_llm", "generar_informe")
     builder.add_edge("generar_informe", END)
-
-    # 3. El checkpointer guarda el estado para poder PAUSAR y REANUDAR el grafo.
-    #    Le indicamos qué clases nuestras puede guardar y recuperar (por seguridad).
-    serializador = JsonPlusSerializer(allowed_msgpack_modules=[
-        ("src.state", "Oferta"), ("src.state", "Descarte"), ("src.state", "Evaluacion"),
-    ])
-    return builder.compile(checkpointer=InMemorySaver(serde=serializador))
+    return builder.compile()
 
 
 OPCIONES = {"a": "aplicar", "g": "guardar", "d": "descartar"}
